@@ -1,0 +1,108 @@
+KIRAN KUMAR K
+Staff / Lead Engineer - OTT Expertise | Analytics | AI-Driven Test Automation
+Bengaluru, Karnataka, India
+
+PROFESSIONAL SUMMARY
+Staff Engineer with 11+ years of quality engineering experience in OTT streaming and video analytics. Lead release decisions and
+end-to-end testing across web, mobile, smart TVs, and connected devices. Experienced in validating real-time analytics pipelines
+and strengthening regression coverage and release governance. Apply AI-assisted workflows to speed up test authoring,
+regression, and triage. Technical expertise includes HLS/DASH, SSAI/CSAI, session replay, and video QoE metrics.
+
+KEY ACHIEVEMENTS
+• SDK/API Automation Frameworks — Built automation frameworks covering SDK, API, web, Android, and iOS applications
+using Playwright (JS), Selenium, Appium, and Rest Assured. Converted manual test cases into automated suites, cutting
+manual validation effort by ~70% across analytics pipelines
+• Network-Layer Schema Validation Proxy Tool (Android/iOS) — Developed a real-time proxy to validate telemetry and
+event schemas at the network layer, improving cross-platform analytics data reliability
+• CTP Viewer Plugin (AI-Assisted) — Engineered a JavaScript plugin to decode compressed analytics payloads and generate
+real-time performance metrics, accelerating validation and debugging across teams
+• Conviva Cohort Replay Payload Viewer Tool (AI-Assisted) — Built an internal viewer with AI-assisted development for
+session replay analysis, supporting screenshot extraction, DOM-level debugging, and structured retrieval of raw GCS data
+• AI QA Standards & Agent Skills — Authored Cursor Rules and Claude QA Skills to standardize AI-assisted test authoring
+and triage workflows, improving consistency and team adoption
+
+CORE SKILLS
+Quality Engineering & Test Strategy: Test Strategy, Quality Governance, Functional and Non-Functional Testing, UI and End-toEnd Testing, Cross-Platform Validation, API Governance, Test Architecture and Framework Design, Performance Benchmarking,
+SLA/SLO Tracking, Root Cause Analysis
+Test Automation & Frameworks: Playwright (JS), Mobilewright (JS), Selenium, Appium, Rest Assured, Postman, GraphQL,
+TestNG, Cucumber (BDD), Pytest
+OTT, Streaming & Advertising: HLS, DASH, Smooth Streaming, Adaptive Bitrate (ABR), DRM, CDN, Server-Side and ClientSide Ad Insertion (SSAI/CSAI), Ad Standards, Beacon Validation (Ooyala, FreeWheel), OTA and DVR (AirTV Classic, AirTV
+Player, RS-DVR), Video/App QoE Metrics
+Analytics & Observability: Conviva Video & App Analytics, Conviva Pulse, Conviva Touchstone, Session Replay, Visual
+Activation, Event Tracking, Adobe Analytics, Kibana, New Relic
+AI & LLM: AI-Assisted Regression Testing, Cursor Rules, Claude Skills, Prompt Engineering, MCP, AI Agent Workflows, Gemini
+APIs
+Programming & Data: Java, JavaScript, Python, SQL, ClickHouse, Google Cloud Storage
+Platforms & Devices: Web, Android, iOS/tvOS, Smart TVs (Samsung Tizen, LG webOS, Android TV), Roku, Fire TV,
+Chromecast, Comcast, UWP (Xbox, Windows, PlayStation), BrowserStack
+Debugging & Performance: Charles Proxy, Fiddler, Wireshark, DD-WRT (network traffic inspection), ADB, Android Studio,
+Xcode, Android Profiler, Android Database, GameBench, FFmpeg, MediaInfo
+Test Tooling: Git, GitHub, GitHub Actions, Jenkins, CircleCI, JFrog, Jira, TestRail, Zephyr, LaunchDarkly, Featurevisor, Suitest
+
+PROFESSIONAL EXPERIENCE
+Conviva APAC Pvt Ltd | Staff QA Engineer
+Feb 2021 – May 2026 | Bengaluru, India
+
+• QA Strategy & Leadership: Led QA strategy for manual testing and release sign-off for the Data Sensor Team, owning endto-end quality across streaming analytics and observability platforms
+• Analytics & Product Ownership: Solely owned quality for Video Insights, App Insights (Session Replay, Visual Activation,
+Remote Config workflows), and Pulse dimensions/metrics, from initial schema architecture to real-time session reconstruction
+at millions-of-events scale
+• QoE & Cross-Platform/Player Validation: Verified core video QoE metrics (heartbeat tracking, buffering, startup time,
+playback failures, and more) and benchmarked performance across different players and platforms
+• Data Validation (ClickHouse & GCS): Validated App Insights core heartbeat data end to end, from raw events through to
+Pulse metrics, using SQL queries on ClickHouse and GCS pipelines to verify accuracy and event completeness
+• AI & Agent Observability: Validated AI-driven tracking infrastructure, including sensor builds, prompt-level telemetry, and
+SSE event streaming to monitor agentic interaction health
+• Team Leadership & Mentorship: Provided technical leadership and mentorship to a team of 6 QA engineers, fostered crossteam validation, and reduced production issue leakage
+
+Prime Focus Technologies | Senior QA Engineer
+Aug 2020 – Feb 2021 | Bengaluru, India
+
+• OTT Workflow & Playback Validation: Tested live and VOD streaming workflows including frame accuracy, multi-bitrate
+streaming, adaptive bitrate delivery, segment transitions, subtitles, and closed captions
+• CLEAR Platform & Player Testing: Validated Adobe Premiere Pro integrated CLEAR Platform workflows for asset
+processing and playback, and tested CLEAR Player features including frame-level navigation, clip creation, mark-in/mark-out,
+playback controls, and JIT packaging
+• Video Transcoding Validation: Ran FFmpeg-based tests on transcoding pipelines to verify content integrity and output
+quality
+• Regression Automation: Independently owned test automation for the team, converting manual regression cases to Postman
+and Selenium scripts and cutting repetitive validation effort
+• Defect Isolation & Playback Quality: Identified and isolated critical streaming defects, improving playback quality and
+reliability across delivery networks
+
+Sling Media (DISH Network Technologies) | Senior QA Engineer
+Nov 2017 – Aug 2020 | Bengaluru, India
+
+• Cross-Platform OTT Testing: Spearheaded end-to-end testing for a large-scale US OTT streaming product across Smart
+TVs, Mobile, Web, Roku, and Xbox, plus OTA and DVR products (AirTV Classic, AirTV Player, RS-DVR), covering playback,
+ad insertion, authentication, and cross-platform user journeys
+• Release Governance & Go/No-Go Ownership: Owned release validation and go/no-go decisions, driving risk assessments
+and quality gates before production deployments
+• Streaming & Ad Tech Validation: Validated HLS/DASH streaming and Dynamic Ad Insertion (DAI) across platforms and
+network conditions, inspecting network traffic with Charles Proxy and a DD-WRT setup
+• Observability & Health Dashboards: Built dashboards in Conviva (Pulse, Touchstone), Adobe Analytics, and Kibana to track
+streaming performance, playback failures, and platform health, shaping engineering strategy for monitoring live platform health
+• Defect Escape Reduction: Analyzed production defects every release cycle and embedded the learnings into automated
+regression suites, reducing repeat escapes
+• Distributed Team Leadership: Led distributed QA teams across task planning, coaching, build certification, and crossplatform validation over multiple release cycles
+• Cross-Functional Alignment: Aligned global Product, Development, and QA teams on feature validation, defect triage, and
+release planning
+
+Tata Elxsi (via Test Yantra Software Solutions) | Software Engineer
+May 2015 – Nov 2017 | Bengaluru, India
+
+• OTT Application Testing: Validated high-traffic OTT applications, including Star Sports, Hotstar, Voot, Zee5, Tata Sky, Ditto
+TV, and Hungama Music, across mobile and web platforms
+• Live Sports Event Triage & Reliability: Monitored live streams across app, mobile web, and web platforms, and triaged and
+resolved critical streaming and playback issues during high-volume live sports events (IPL, ICC World Cup, Pro Kabaddi),
+working in real time with development and client teams
+• Dynamic Ad Insertion (DAI) Validation: Verified DAI workflows across mobile and web devices, varied network conditions,
+and player configurations
+• Device Performance Profiling: Profiled CPU, memory, and battery usage on devices using diagnostics tools, and
+benchmarked app performance against competitor OTT apps
+• Coverage Expansion: Expanded end-to-end coverage by identifying complex user journeys, edge cases, and streaming
+reliability defects early in the release lifecycle
+
+EDUCATION
+Bachelor of Engineering (B.E.) - Electronics and Communication Engineering
+HKBK College Of Engineering (VTU) | Graduated 2013

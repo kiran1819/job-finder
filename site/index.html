@@ -110,6 +110,20 @@
   .grid .nowrap { white-space:nowrap; }
   .grid select { padding:4px 6px; font-size:13px; }
   .grid .btn, .grid button { padding:5px 10px; font-size:13px; }
+  .ats { margin-top:6px; font-size:13px; display:flex; gap:8px; align-items:center; }
+  .atsb { color:#fff; font-weight:700; font-size:12px; padding:2px 8px; border-radius:999px; }
+  .ats small, .kws small { color:var(--muted); font-size:11px; }
+  .kws { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+  .kw { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid; }
+  .kw.g { background:#e7f6ee; color:#1f6f43; border-color:#b8e2c9; }
+  .kw.r { background:#fdecec; color:#a32a2a; border-color:#f3c0c0; }
+  .kw.more { background:#f1f3f6; color:var(--muted); border-color:var(--line); }
+  .atsbig { color:#fff; border-radius:14px; font-size:34px; font-weight:700; padding:12px 18px; display:inline-flex; flex-direction:column; align-items:center; margin:8px 0; }
+  .atsbig small { font-size:11px; font-weight:400; opacity:.9; }
+  .atsparts { font-size:13px; margin-bottom:6px; }
+  .atsh { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin-top:10px; }
+  .atsnote { font-size:12px; color:var(--muted); margin:10px 0 0; }
+  #aText { min-height:200px; }
 </style>
 </head>
 <body>
@@ -119,11 +133,12 @@
       <img src="icons/icon.svg" alt="" width="40" height="40" class="logo">
       <div>
       <h1>Job Tracker</h1>
-      <p class="sub" id="sub">.NET + Agentic AI roles · Kiran Kumar K</p>
+      <p class="sub" id="sub">Staff SDET / QA roles · Kiran Kumar K</p>
       </div>
     </div>
     <div class="hbtns">
       <button id="install" class="green">Install app</button>
+      <button id="atsOpen" title="Paste a job description to see your ATS match">ATS check</button>
       <button id="export" title="Save your Applied / Interview statuses to a file">Backup</button>
       <button id="import" title="Load statuses from a backup file">Restore</button>
       <input type="file" id="importFile" accept="application/json" hidden>
@@ -175,6 +190,22 @@
       <a id="dMail" class="btn">Open in email</a>
       <a id="dApply" class="btn primary" target="_blank" rel="noopener noreferrer">Open job & apply</a>
       <button id="dClose">Close</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="aDlg">
+  <div class="dlg">
+    <h2>ATS check</h2>
+    <div class="who">Paste a job description. It is matched against your resume (resume.txt) in this browser, nothing is sent anywhere.</div>
+    <label>Job title (optional)</label>
+    <input id="aTitle" placeholder="e.g. Staff SDET">
+    <label>Job description</label>
+    <textarea id="aText" placeholder="Paste the full job description here"></textarea>
+    <div id="aOut"></div>
+    <div class="foot">
+      <button id="aClear">Clear</button>
+      <button id="aRun" class="primary">Check match</button>
+      <button id="aClose">Close</button>
     </div>
   </div>
 </dialog>
@@ -283,6 +314,7 @@ const COLS = [
   ["company", "Company", (j) => (j.company || "").toLowerCase()],
   ["location", "Location", (j) => (j.location || "").toLowerCase()],
   ["source", "Source", (j) => j.source],
+  ["ats", "ATS", (j) => atsFor(j).ats ?? -1],
   ["status", "Status", (j) => statusOf(j)],
 ];
 function tableHtml(jobs) {
@@ -301,6 +333,7 @@ function tableHtml(jobs) {
       <td>${esc(j.company)}</td>
       <td>${esc(j.location)}</td>
       <td><span class="src">${esc(j.source)}</span></td>
+      <td>${(() => { const a = atsFor(j); return a.ats === null ? "–" : `<span class="sc" style="background:${color(a.ats)}">${a.ats}%</span>`; })()}</td>
       <td><select data-id="${esc(j.id)}" aria-label="Status for ${esc(j.title)}">${STATUSES.map((x) => `<option${x === s ? " selected" : ""}>${x}</option>`).join("")}</select></td>
       <td class="nowrap"><button data-letter="${esc(j.id)}">Letter</button> <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Apply</a></td>
     </tr>`;
@@ -325,7 +358,7 @@ function renderList() {
         <div class="meta"><span class="src">${esc(j.source)}</span>${j.first_seen === todayStr() ? '<span class="new">NEW</span>' : ""}
           ${esc(j.company)} · ${esc(j.location)}${j.salary ? " · " + esc(j.salary) : ""}${j.posted ? " · " + esc(postedText(j.posted)) : ""}</div>
         <div class="reason">${j.ai ? "AI: " : ""}${esc(j.reason)}</div>
-        ${j.missing && j.missing.length ? `<div class="missing">Missing: ${esc(j.missing.join(", "))}</div>` : ""}
+        ${atsCardHtml(j)}
         ${t && t.applied ? `<div class="missing" style="color:var(--green)">Applied on ${esc(t.applied)}</div>` : ""}
       </div>
       <div class="actions">
@@ -340,6 +373,116 @@ function renderList() {
 }
 
 function renderAll() { renderStats(); renderChart(); renderSources(); renderTabs(); renderList(); }
+
+// ---------- ATS match (keyword score, runs in the browser, no API) ----------
+// [label, regex, have (1 = on your resume, 0 = not), weight (3 core, 2 important, 1 nice)]
+// To change what counts as "you have it", edit the 1 / 0 in this list.
+const ATS_SKILLS = [
+  ["Playwright", "playwright", 1, 3], ["Selenium", "selenium|webdriver", 1, 3], ["Appium", "appium", 1, 3],
+  ["API testing", "api (?:automation|testing|tests?|validation)|rest api|restful", 1, 3],
+  ["Test automation", "test automation|automation testing|automation framework|automated testing|automation engineer", 1, 3],
+  ["SDET", "sdet|software development engineer in test", 1, 2],
+  ["Rest Assured", "rest[ -]?assured", 1, 2], ["Postman", "postman", 1, 1], ["TestNG", "testng", 1, 1],
+  ["Cucumber / BDD", "cucumber|bdd", 1, 1], ["Pytest", "pytest", 1, 1],
+  ["Java", "java(?!script)", 1, 2], ["JavaScript", "javascript", 1, 2], ["Python", "python", 1, 2], ["SQL", "sql", 1, 1],
+  ["CI/CD", "ci/cd|cicd|ci-cd|continuous integration|continuous delivery|continuous deployment", 1, 2],
+  ["GitHub Actions", "github actions", 1, 1], ["Jenkins", "jenkins", 1, 1], ["CircleCI", "circleci", 1, 1],
+  ["Git", "git|github", 1, 1], ["Jira", "jira", 1, 1], ["TestRail / Zephyr", "testrail|zephyr", 1, 1],
+  ["Regression testing", "regression", 1, 2], ["Test strategy", "test strategy|test plan|quality strategy|test architecture", 1, 2],
+  ["Mobile testing", "mobile (?:app )?(?:testing|automation)|android|ios", 1, 2],
+  ["Web testing", "web (?:app )?(?:testing|automation)|cross[- ]browser", 1, 1],
+  ["OTT / Streaming", "ott|streaming|vod|live stream", 1, 2], ["HLS / DASH", "hls|dash|mpeg-dash|smooth streaming", 1, 2],
+  ["DRM", "drm|widevine|playready|fairplay", 1, 1], ["Ad insertion", "ssai|csai|dai|ad insertion|ad tech|adtech", 1, 1],
+  ["QoE", "qoe|quality of experience|video quality", 1, 1],
+  ["Smart TV / Roku", "smart tv|roku|fire tv|tizen|webos|android tv|chromecast|connected tv|ctv", 1, 1],
+  ["Analytics", "analytics", 1, 1], ["Observability", "observability|monitoring|telemetry", 1, 2],
+  ["ClickHouse", "clickhouse", 1, 1], ["GCP / GCS", "gcs|google cloud|gcp", 1, 1],
+  ["Kibana / New Relic", "kibana|new relic|newrelic", 1, 1],
+  ["Charles / Fiddler", "charles proxy|fiddler|wireshark|network debugging", 1, 1], ["BrowserStack", "browserstack", 1, 1],
+  ["Performance testing", "performance testing|performance tests?|performance benchmarking", 1, 2],
+  ["AI-assisted testing", "ai[- ]assisted|ai[- ]driven|llm|genai|generative ai|prompt engineering|ai agents?|agentic|mcp|copilot|cursor", 1, 2],
+  ["Leadership", "mentor(?:ing|ship)?|team lead(?:ership)?|release sign|go/no-go|quality governance", 1, 1],
+  ["Root cause analysis", "root cause|rca|triage", 1, 1],
+  ["Cypress", "cypress", 0, 2], ["TypeScript", "typescript", 0, 2], ["WebdriverIO", "webdriverio|wdio", 0, 1],
+  ["Robot Framework", "robot framework", 0, 1], ["Karate", "karate", 0, 1], ["Puppeteer / TestCafe", "puppeteer|testcafe", 0, 1],
+  ["Espresso / XCUITest", "espresso|xcuitest|uiautomator|detox|maestro", 0, 1],
+  ["JMeter / Gatling / k6", "jmeter|gatling|k6|locust|loadrunner|neoload", 0, 2],
+  ["Docker", "docker|containeri[sz]ation", 0, 2], ["Kubernetes", "kubernetes|k8s", 0, 2],
+  ["AWS", "aws|amazon web services", 0, 2], ["Azure", "azure", 0, 1], ["Terraform", "terraform", 0, 1],
+  ["Kafka", "kafka", 0, 1], ["GraphQL", "graphql", 0, 1], ["Spring Boot", "spring boot|spring", 0, 1],
+  ["C# / .NET", "c#|\\.net|dotnet", 0, 2], ["Go", "golang", 0, 1], ["Kotlin / Swift", "kotlin|swift", 0, 1],
+  ["Grafana / Prometheus", "grafana|prometheus|datadog|splunk", 0, 1],
+  ["MongoDB / Postgres", "mongodb|postgres|postgresql|mysql|nosql", 0, 1],
+  ["Security testing", "security testing|penetration|owasp|sast|dast", 0, 1], ["Accessibility", "accessibility|wcag", 0, 1],
+  ["Contract testing", "pact|contract testing", 0, 1], ["Microservices", "microservices?", 0, 1],
+  ["Allure / reporting", "allure|extent report", 0, 1], ["Agile / Scrum", "agile|scrum", 0, 1],
+].map(([label, src, have, w]) => ({ label, have: !!have, w, re: new RegExp("(^|[^a-z0-9])(?:" + src + ")(?![a-z0-9])", "i") }));
+
+// Your resume text comes from resume.txt (same folder as this page). Green = the skill is in that text.
+// If resume.txt can't be loaded, the fixed 1 / 0 values in the list above are used instead.
+let RESUME = "";
+function hasSkill(s) { return RESUME ? s.re.test(RESUME) : s.have; }
+fetch("resume.txt?v=" + Date.now(), { cache: "no-store" })
+  .then((r) => (r.ok ? r.text() : ""))
+  .then((t) => { RESUME = t.length > 200 ? t.replace(/\s+/g, " ") : ""; for (const k in atsCache) delete atsCache[k]; if (RESUME) renderAll(); })
+  .catch(() => {});
+
+function atsAnalyze(text, title, extraMissing) {
+  text = String(text || "").replace(/\s+/g, " "); title = String(title || "");
+  const hay = title + " \n " + text;
+  const found = ATS_SKILLS.filter((s) => s.re.test(hay));
+  const have = found.filter(hasSkill).map((s) => [s.label, s.w]);
+  const miss = found.filter((s) => !hasSkill(s)).map((s) => [s.label, s.w]);
+  const known = new Set(found.map((s) => s.label.toLowerCase()));
+  (extraMissing || []).forEach((m) => {
+    const k = String(m || "").trim();
+    if (k && !known.has(k.toLowerCase()) && !(RESUME && RESUME.toLowerCase().includes(k.toLowerCase()))) { known.add(k.toLowerCase()); miss.push([k, 1]); }
+  });
+  const wHave = have.reduce((a, x) => a + x[1], 0), wAll = wHave + miss.reduce((a, x) => a + x[1], 0);
+  const kw = wAll ? Math.round((100 * wHave) / wAll) : null;
+  const t = title.toLowerCase();
+  const lvl = /\b(intern|trainee|fresher|junior|associate)\b/.test(t) ? 10
+    : /staff|principal|architect|head|director|lead|manager/.test(t) ? 100
+    : /senior|\bsr\b|sdet/.test(t) ? 75 : /qa|test|quality/.test(t) ? 45 : 30;
+  const m = hay.match(/(\d{1,2})\s*(?:[-–]|to)?\s*(\d{1,2})?\s*\+?\s*(?:years|yrs)/i);
+  let yrs = 80;
+  if (m) { const lo = +m[1], hi = m[2] ? +m[2] : null; yrs = lo > 12 ? 40 : (hi ?? lo) < 6 ? 55 : 100; }
+  const ats = kw === null || text.trim().length < 80 ? null : Math.round(0.7 * kw + 0.3 * (0.6 * lvl + 0.4 * yrs));
+  const byW = (a, b) => b[1] - a[1];
+  return { ats, kw, lvl, yrs, have: have.sort(byW).map((x) => x[0]), miss: miss.sort(byW).map((x) => x[0]), partial: text.length < 400 };
+}
+const atsCache = {};
+function atsFor(j) {
+  const key = j.id + "|" + (j.summary || "").length + "|" + (j.missing || []).length + "|" + RESUME.length;
+  return (atsCache[key] ||= atsAnalyze(j.summary, j.title, j.missing));
+}
+function kwHtml(a, max) {
+  const chips = (list, cls) => {
+    const shown = list.slice(0, max || 99).map((x) => `<span class="kw ${cls}">${esc(x)}</span>`).join("");
+    return shown + (max && list.length > max ? `<span class="kw more">+${list.length - max}</span>` : "");
+  };
+  return chips(a.have, "g") + chips(a.miss, "r");
+}
+function atsCardHtml(j) {
+  const a = atsFor(j);
+  if (a.ats === null && !a.miss.length) return "";
+  return `<div class="ats">${a.ats === null ? "" : `<span class="atsb" style="background:${color(a.ats)}">ATS match ${a.ats}%</span>`}${a.partial ? '<small>partial text, rough score</small>' : ""}</div><div class="kws">${kwHtml(a, 8)}</div>`;
+}
+function atsRun() {
+  const a = atsAnalyze($("aText").value, $("aTitle").value);
+  if (!$("aText").value.trim() || a.ats === null) {
+    $("aOut").innerHTML = `<div class="empty">No known skill keywords found. Paste more of the job description.</div>`; return;
+  }
+  $("aOut").innerHTML = `<div class="atsbig" style="background:${color(a.ats)}">${a.ats}%<small>ATS match</small></div>
+    <div class="atsparts">Keywords: <b>${a.kw}%</b> · Title level: <b>${a.lvl}%</b> · Years fit: <b>${a.yrs}%</b></div>
+    <div class="atsh">Skills you have (green)</div><div class="kws">${a.have.length ? kwHtml({ have: a.have, miss: [] }) : "<small>none found</small>"}</div>
+    <div class="atsh">Recommended, not on your resume (red)</div><div class="kws">${a.miss.length ? kwHtml({ have: [], miss: a.miss }) : "<small>none, good match</small>"}</div>
+    <p class="atsnote">Add a red skill to your resume only if you really have it.</p>`;
+}
+$("atsOpen").onclick = () => { $("aDlg").showModal(); $("aText").focus(); };
+$("aRun").onclick = atsRun;
+$("aClear").onclick = () => { $("aText").value = ""; $("aTitle").value = ""; $("aOut").innerHTML = ""; };
+$("aClose").onclick = () => $("aDlg").close();
 
 // ---------- Cover letter dialog ----------
 let current = null;
