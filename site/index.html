@@ -338,7 +338,7 @@ function tableHtml(jobs) {
       <td>${esc(j.company)}</td>
       <td>${esc(j.location)}</td>
       <td><span class="src">${esc(j.source)}</span></td>
-      <td>${(() => { const a = atsFor(j); return a.ats === null ? "–" : `<span class="sc" style="background:${color(a.ats)}">${a.ats}%</span>`; })()}</td>
+      <td>${(() => { const a = atsFor(j); return a.ats === null ? "–" : `<span class="sc" style="background:${a.est ? "#8a94a6" : color(a.ats)}">${a.est ? "~" : ""}${a.ats}%</span>`; })()}</td>
       <td><select data-id="${esc(j.id)}" aria-label="Status for ${esc(j.title)}">${STATUSES.map((x) => `<option${x === s ? " selected" : ""}>${x}</option>`).join("")}</select></td>
       <td class="nowrap"><button data-letter="${esc(j.id)}">Letter</button> <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Apply</a></td>
     </tr>`;
@@ -453,9 +453,10 @@ function atsAnalyze(text, title, extraMissing) {
   const m = hay.match(/(\d{1,2})\s*(?:[-–]|to)?\s*(\d{1,2})?\s*\+?\s*(?:years|yrs)/i);
   let yrs = 80;
   if (m) { const lo = +m[1], hi = m[2] ? +m[2] : null; yrs = lo > 12 ? 40 : (hi ?? lo) < 6 ? 55 : 100; }
-  const ats = kw === null || text.trim().length < 80 ? null : Math.round(0.7 * kw + 0.3 * (0.6 * lvl + 0.4 * yrs));
+  const fit = 0.6 * lvl + 0.4 * yrs, est = text.trim().length < 80;
+  const ats = kw === null ? (est ? Math.round(fit) : null) : est ? Math.round(0.3 * kw + 0.7 * fit) : Math.round(0.7 * kw + 0.3 * fit);
   const byW = (a, b) => b[1] - a[1];
-  return { ats, kw, lvl, yrs, have: have.sort(byW).map((x) => x[0]), miss: miss.sort(byW).map((x) => x[0]), partial: text.length < 400 };
+  return { ats, est, kw, lvl, yrs, have: have.sort(byW).map((x) => x[0]), miss: miss.sort(byW).map((x) => x[0]), partial: text.length < 400 };
 }
 const atsCache = {};
 // Results from "full description" checks are kept in this browser only
@@ -489,8 +490,10 @@ function kwHtml(a, max) {
 function atsCardHtml(j) {
   const a = atsFor(j);
   const badge = a.ats === null
-    ? "<small>No ATS score: the saved job text is too short.</small>"
-    : `<span class="atsb" style="background:${color(a.ats)}">ATS match ${a.ats}%</span><small>${a.full ? "from the full description" : "from the short summary, rough"}</small>`;
+    ? "<small>No ATS score: no known skills in the saved text.</small>"
+    : a.est
+      ? `<span class="atsb" style="background:#8a94a6">ATS est. ${a.ats}%</span><small>from the title only, paste the description for the real score</small>`
+      : `<span class="atsb" style="background:${color(a.ats)}">ATS match ${a.ats}%</span><small>${a.full ? "from the full description" : "from the short summary, rough"}</small>`;
   return `<div class="ats">${badge}<button class="atsbtn" data-ats="${esc(j.id)}">${a.full ? "Re-check" : "Check full description"}</button></div>` +
     (a.have.length || a.miss.length ? `<div class="kws">${kwHtml(a, 8)}</div>` : "");
 }
@@ -508,7 +511,7 @@ function openAts(id) {
 }
 function atsRun() {
   const a = atsAnalyze($("aText").value, $("aTitle").value);
-  if (!$("aText").value.trim() || a.ats === null) {
+  if (!$("aText").value.trim() || a.ats === null || a.est) {
     $("aOut").innerHTML = `<div class="empty">No known skill keywords found. Paste more of the job description.</div>`; return;
   }
   if (atsJob) { fullSave(atsJob, a); renderList(); }
