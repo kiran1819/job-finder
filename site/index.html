@@ -124,6 +124,9 @@
   .atsh { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin-top:10px; }
   .atsnote { font-size:12px; color:var(--muted); margin:10px 0 0; }
   #aText { min-height:200px; }
+  .atsbtn { font-size:11px; padding:2px 10px; border-radius:999px; }
+  #aLink[hidden] { display:none; }
+  .legend { font-size:12px; color:var(--muted); margin:0 0 8px; }
 </style>
 </head>
 <body>
@@ -172,6 +175,7 @@
     </div>
   </div>
 
+  <p class="legend">Number on the left = fit score from the agent (profile.json). ATS match = keyword match against your resume.txt. Green = in your resume, red = not in it.</p>
   <div id="list"><div class="empty">Loading jobs…</div></div>
 </main>
 
@@ -197,6 +201,7 @@
   <div class="dlg">
     <h2>ATS check</h2>
     <div class="who">Paste a job description. It is matched against your resume (resume.txt) in this browser, nothing is sent anywhere.</div>
+    <a id="aLink" class="btn" target="_blank" rel="noopener noreferrer" hidden>Open job page to copy the description</a>
     <label>Job title (optional)</label>
     <input id="aTitle" placeholder="e.g. Staff SDET">
     <label>Job description</label>
@@ -328,7 +333,7 @@ function tableHtml(jobs) {
     const s = statusOf(j), d = jobDay(j), a = ageDays(d);
     return `<tr>
       <td class="nowrap" title="${esc(d)}">${a === null ? "–" : a === 0 ? "Today" : a === 1 ? "Yesterday" : a + " days ago"}<br><small style="color:var(--muted)">${esc(d)}</small></td>
-      <td><span class="sc" style="background:${color(j.score)}" title="${j.ai ? "AI score" : "Keyword score"}">${j.score}</span></td>
+      <td><span class="sc" style="background:${color(j.score)}" title="${j.ai ? "AI fit score" : "Keyword fit score"}, 0 to 100, from profile.json. Not the ATS match." aria-label="Fit score ${j.score}">${j.score}</span></td>
       <td><a class="tt" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a>${j.first_seen === todayStr() ? ' <span class="new">NEW</span>' : ""}</td>
       <td>${esc(j.company)}</td>
       <td>${esc(j.location)}</td>
@@ -352,7 +357,7 @@ function renderList() {
   $("list").innerHTML = jobs.map((j) => {
     const s = statusOf(j), t = tracker[j.id];
     return `<article class="job">
-      <div class="score" style="background:${color(j.score)}" title="${j.ai ? "AI score" : "Keyword score"}">${j.score}</div>
+      <div class="score" style="background:${color(j.score)}" title="${j.ai ? "AI fit score" : "Keyword fit score"}, 0 to 100, from profile.json. Not the ATS match." aria-label="Fit score ${j.score}">${j.score}</div>
       <div>
         <a class="title" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a>
         <div class="meta"><span class="src">${esc(j.source)}</span>${j.first_seen === todayStr() ? '<span class="new">NEW</span>' : ""}
@@ -415,6 +420,7 @@ const ATS_SKILLS = [
   ["MongoDB / Postgres", "mongodb|postgres|postgresql|mysql|nosql", 0, 1],
   ["Security testing", "security testing|penetration|owasp|sast|dast", 0, 1], ["Accessibility", "accessibility|wcag", 0, 1],
   ["Contract testing", "pact|contract testing", 0, 1], ["Microservices", "microservices?", 0, 1],
+  ["React", "react(?:\\.?js)?", 0, 1], ["Node.js", "node\\.?js", 0, 1],
   ["Allure / reporting", "allure|extent report", 0, 1], ["Agile / Scrum", "agile|scrum", 0, 1],
 ].map(([label, src, have, w]) => ({ label, have: !!have, w, re: new RegExp("(^|[^a-z0-9])(?:" + src + ")(?![a-z0-9])", "i") }));
 
@@ -452,9 +458,26 @@ function atsAnalyze(text, title, extraMissing) {
   return { ats, kw, lvl, yrs, have: have.sort(byW).map((x) => x[0]), miss: miss.sort(byW).map((x) => x[0]), partial: text.length < 400 };
 }
 const atsCache = {};
+// Results from "full description" checks are kept in this browser only
+let FULL = null;
+function fullStore() {
+  if (FULL) return FULL;
+  try { FULL = JSON.parse(localStorage.getItem("jt-atsfull") || "{}"); } catch (e) { FULL = {}; }
+  return FULL;
+}
+function fullSave(id, a) {
+  fullStore()[id] = { ats: a.ats, have: a.have, miss: a.miss };
+  try { localStorage.setItem("jt-atsfull", JSON.stringify(FULL)); } catch (e) {}
+}
+function cleanTxt(v) { return String(v || "").replace(/<!--[\s\S]*?-->/g, " ").replace(/\s+/g, " ").trim(); }
+function isJunk(j) {
+  return /viewing lines|^www\.|^https?:|\bjobs? in (bengaluru|bangalore|hyderabad|india)\b|^salary:|^\d+\s.*\bjobs\b/i.test(j.title || "");
+}
 function atsFor(j) {
-  const key = j.id + "|" + (j.summary || "").length + "|" + (j.missing || []).length + "|" + RESUME.length;
-  return (atsCache[key] ||= atsAnalyze(j.summary, j.title, j.missing));
+  const f = fullStore()[j.id];
+  if (f) return { ats: f.ats, have: f.have, miss: f.miss, partial: false, full: true };
+  const key = j.id + "|" + (j.summary || "").length + "|" + RESUME.length;
+  return (atsCache[key] ||= atsAnalyze(j.summary, j.title));
 }
 function kwHtml(a, max) {
   const chips = (list, cls) => {
@@ -465,21 +488,37 @@ function kwHtml(a, max) {
 }
 function atsCardHtml(j) {
   const a = atsFor(j);
-  if (a.ats === null && !a.miss.length) return "";
-  return `<div class="ats">${a.ats === null ? "" : `<span class="atsb" style="background:${color(a.ats)}">ATS match ${a.ats}%</span>`}${a.partial ? '<small>partial text, rough score</small>' : ""}</div><div class="kws">${kwHtml(a, 8)}</div>`;
+  const badge = a.ats === null
+    ? "<small>No ATS score: the saved job text is too short.</small>"
+    : `<span class="atsb" style="background:${color(a.ats)}">ATS match ${a.ats}%</span><small>${a.full ? "from the full description" : "from the short summary, rough"}</small>`;
+  return `<div class="ats">${badge}<button class="atsbtn" data-ats="${esc(j.id)}">${a.full ? "Re-check" : "Check full description"}</button></div>` +
+    (a.have.length || a.miss.length ? `<div class="kws">${kwHtml(a, 8)}</div>` : "");
+}
+let atsJob = null;
+function openAts(id) {
+  const j = id ? data.jobs.find((x) => x.id === id) : null;
+  atsJob = j ? j.id : null;
+  $("aTitle").value = j ? j.title : "";
+  $("aText").value = "";
+  $("aOut").innerHTML = "";
+  $("aLink").hidden = !j;
+  if (j) $("aLink").href = j.url;
+  $("aDlg").showModal();
+  $("aText").focus();
 }
 function atsRun() {
   const a = atsAnalyze($("aText").value, $("aTitle").value);
   if (!$("aText").value.trim() || a.ats === null) {
     $("aOut").innerHTML = `<div class="empty">No known skill keywords found. Paste more of the job description.</div>`; return;
   }
+  if (atsJob) { fullSave(atsJob, a); renderList(); }
   $("aOut").innerHTML = `<div class="atsbig" style="background:${color(a.ats)}">${a.ats}%<small>ATS match</small></div>
     <div class="atsparts">Keywords: <b>${a.kw}%</b> · Title level: <b>${a.lvl}%</b> · Years fit: <b>${a.yrs}%</b></div>
     <div class="atsh">Skills you have (green)</div><div class="kws">${a.have.length ? kwHtml({ have: a.have, miss: [] }) : "<small>none found</small>"}</div>
     <div class="atsh">Recommended, not on your resume (red)</div><div class="kws">${a.miss.length ? kwHtml({ have: [], miss: a.miss }) : "<small>none, good match</small>"}</div>
     <p class="atsnote">Add a red skill to your resume only if you really have it.</p>`;
 }
-$("atsOpen").onclick = () => { $("aDlg").showModal(); $("aText").focus(); };
+$("atsOpen").onclick = () => openAts(null);
 $("aRun").onclick = atsRun;
 $("aClear").onclick = () => { $("aText").value = ""; $("aTitle").value = ""; $("aOut").innerHTML = ""; };
 $("aClose").onclick = () => $("aDlg").close();
@@ -568,6 +607,7 @@ document.addEventListener("click", (e) => {
     window.scrollTo({ top: $("tabs").offsetTop - 10, behavior: "smooth" });
   }
   const ch = e.target.closest("[data-src]"); if (ch) { source = ch.dataset.src; renderSources(); renderList(); }
+  const at = e.target.closest("[data-ats]"); if (at) { openAts(at.dataset.ats); return; }
   const lt = e.target.closest("[data-letter]"); if (lt) openLetter(lt.dataset.letter);
   const vw = e.target.closest("[data-view]"); if (vw) { view = vw.dataset.view; try { localStorage.setItem("jt-view", view); } catch (err) {} syncView(); renderList(); }
   const th = e.target.closest("[data-sortcol]"); if (th) {
@@ -622,8 +662,10 @@ fetch("jobs.json", { cache: "no-store" })
     const startMin = savedMin !== null ? +savedMin : (d.dashboard_min_score ?? 40);
     $("min").value = startMin; $("minv").value = startMin;
     data.jobs = (Array.isArray(d.jobs) ? d.jobs : [])
+      .filter((j) => j && typeof j === "object")
+      .map((j) => ({ ...j, title: cleanTxt(j.title), company: cleanTxt(j.company), location: cleanTxt(j.location), summary: cleanTxt(j.summary) }))
       .filter((j) => {
-        if (!j || !safeJobUrl(j.url)) return false;
+        if (!safeJobUrl(j.url) || isJunk(j)) return false;
         const age = ageDays(j.posted);
         return age === null || age <= maxAge;
       })
